@@ -1091,6 +1091,23 @@ impl<'d, T: Instance, M: Mode> Cryp<'d, T, M> {
 
         // Enable crypto processor.
         T::regs().cr().modify(|w| w.set_crypen(true));
+
+        // A GCM context saved straight after its init phase runs that phase
+        // again here. The core clears CRYPEN itself when the phase is done; a
+        // phase change written before then is undone by that clear, the core
+        // stays off and the next FIFO wait never returns. CCM is not waited
+        // for: its init phase needs B0, which was consumed before the save.
+        #[cfg(any(cryp_v2, cryp_v3, cryp_v4))]
+        {
+            // CRYP_CR: ALGOMODE[3] is bit 19 and ALGOMODE[2:0] bits 5:3
+            // (0b1000 = AES-GCM); GCM_CCMPH is bits 17:16 (0 = init phase).
+            const ALGOMODE: u32 = (1 << 19) | (0b111 << 3);
+            const PHASE: u32 = 0b11 << 16;
+            const AES_GCM_INIT: u32 = 1 << 19;
+            if ctx.cr & (ALGOMODE | PHASE) == AES_GCM_INIT {
+                while T::regs().cr().read().crypen() {}
+            }
+        }
     }
 
     fn write_bytes_blocking(&self, block_size: usize, blocks: &[u8]) {
