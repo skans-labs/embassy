@@ -145,8 +145,8 @@ packet-log = ["xarxa/packet-log"]
 defmt = { version = "1.0.1", optional = true }
 log = { version = "0.4.14", optional = true }
 
-xarxa = { git = "https://github.com/skans-labs/xarxa", rev = "7e2cd569cd2dd18e3eacc3ab7262ed52ad07c1ca", default-features = false, features = ["async"] }
-xarxa-driver = { git = "https://github.com/skans-labs/xarxa", rev = "7e2cd569cd2dd18e3eacc3ab7262ed52ad07c1ca", default-features = false, features = ["async"] }
+xarxa = { git = "https://github.com/skans-labs/xarxa", rev = "f6ad690533a2f88449c5d06f4577f868f79dfab2", default-features = false, features = ["async"] }
+xarxa-driver = { git = "https://github.com/skans-labs/xarxa", rev = "f6ad690533a2f88449c5d06f4577f868f79dfab2", default-features = false, features = ["async"] }
 embassy-time = { version = "0.5.1", path = "../embassy-time" }
 embassy-sync = { version = "0.8.0", path = "../embassy-sync" }
 embedded-io-async = { version = "0.7.0" }

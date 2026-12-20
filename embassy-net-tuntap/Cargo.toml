@@ -10,7 +10,7 @@ repository = "https://github.com/embassy-rs/embassy"
 documentation = "https://docs.embassy.dev/embassy-net-tuntap"
 
 [dependencies]
-xarxa-driver = { git = "https://github.com/skans-labs/xarxa", rev = "7e2cd569cd2dd18e3eacc3ab7262ed52ad07c1ca", features = ["async"] }
+xarxa-driver = { git = "https://github.com/skans-labs/xarxa", rev = "f6ad690533a2f88449c5d06f4577f868f79dfab2", features = ["async"] }
 async-io = "2.6.0"
 log = "0.4.14"
 libc = "0.2.101"

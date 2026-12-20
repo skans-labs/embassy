@@ -39,7 +39,7 @@ embassy-hal-internal = { version = "0.5.0", path = "../embassy-hal-internal" }
 embassy-net-driver-channel = { version = "0.4.0", path = "../embassy-net-driver-channel", optional=true}
 stm32-bindings = { version = "0.3.1", optional=true, default-features = false }
 
-xarxa = { git = "https://github.com/skans-labs/xarxa", rev = "7e2cd569cd2dd18e3eacc3ab7262ed52ad07c1ca", optional = true, default-features = false }
+xarxa = { git = "https://github.com/skans-labs/xarxa", rev = "f6ad690533a2f88449c5d06f4577f868f79dfab2", optional = true, default-features = false }
 
 defmt = { version = "1.0.1", optional = true }
 log = { version = "0.4.17", optional = true }
