@@ -11,7 +11,7 @@ documentation = "https://docs.embassy.dev/embassy-net-enc28j60"
 
 [dependencies]
 embedded-hal = { version = "1.0" }
-xarxa-driver = { git = "https://github.com/embassy-rs/xarxa", rev = "b13f21360587d4e021c9798a49e7a0d36468f693", features = ["async"] }
+xarxa-driver = { git = "https://github.com/skans-labs/xarxa", rev = "7e2cd569cd2dd18e3eacc3ab7262ed52ad07c1ca", features = ["async"] }
 embassy-time = { version = "0.5.1", path = "../embassy-time" }
 
 defmt = { version = "1.0.1", optional = true }
