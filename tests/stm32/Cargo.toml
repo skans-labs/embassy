@@ -132,7 +132,7 @@ embassy-crypto-test = { version = "0.1.0", path = "../../embassy-crypto-test", f
 embassy-stm32-wpan = { version = "0.1.0", path = "../../embassy-stm32-wpan", optional = true, features = ["defmt"] }
 embassy-net = { version = "0.9.1", path = "../../embassy-net", features = ["defmt",  "tcp", "udp", "dhcpv4", "medium-ethernet"] }
 perf-client = { path = "../perf-client" }
-xarxa = { git = "https://github.com/skans-labs/xarxa", rev = "f6ad690533a2f88449c5d06f4577f868f79dfab2", default-features = false }
+xarxa = { git = "https://github.com/skans-labs/xarxa", rev = "6df6031c944414ce23fb05ab79c8949805e63379", default-features = false }
 
 defmt = "1.1.1"
 defmt-rtt = "1.3.0"

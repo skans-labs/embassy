@@ -19,7 +19,7 @@ embassy-net-driver-channel = { version = "0.4.0", path = "../embassy-net-driver-
 embassy-time = { version = "0.5.1", path = "../embassy-time" }
 embassy-futures = { version = "0.1.2", path = "../embassy-futures" }
 bitfield = "0.20.0"
-xarxa-driver = { git = "https://github.com/skans-labs/xarxa", rev = "f6ad690533a2f88449c5d06f4577f868f79dfab2", optional = true, features = ["async"] }
+xarxa-driver = { git = "https://github.com/skans-labs/xarxa", rev = "6df6031c944414ce23fb05ab79c8949805e63379", optional = true, features = ["async"] }
 
 [dev-dependencies]
 embedded-hal-mock = { version = "0.11.1", features = ["embedded-hal-async", "eh1"] }
@@ -27,7 +27,7 @@ embedded-hal-bus = { version = "0.3", features = ["async"] }
 crc = "3.0.1"
 critical-section = { version = "1.1.2", features = ["std"] }
 futures-test = "0.3.28"
-xarxa = { git = "https://github.com/skans-labs/xarxa", rev = "f6ad690533a2f88449c5d06f4577f868f79dfab2" }
+xarxa = { git = "https://github.com/skans-labs/xarxa", rev = "6df6031c944414ce23fb05ab79c8949805e63379" }
 
 [features]
 default = ["generic-spi"]

@@ -769,6 +769,12 @@ impl<'d> UdpSocket<'d> {
         self.with(|s| (s.is_open(), NoWake))
     }
 
+    /// Datagrams for this socket dropped before it could read them (receive
+    /// queue full, or no buffer to spare), since it was created; saturating.
+    pub fn rx_dropped(&self) -> u32 {
+        self.with(|s| (s.rx_dropped(), NoWake))
+    }
+
     /// Close the socket, unbinding it and dropping any queued packets.
     pub fn close(&mut self) {
         self.with(|s| {
