@@ -26,7 +26,7 @@ defmt = { version = "1.0.1", optional = true }
 log = { version = "0.4.14", optional = true }
 
 embassy-sync = { version = "0.9.0", path = "../embassy-sync" }
-xarxa-driver = { version = "0.2.0", features = ["async"] }
+xarxa-driver = { git = "https://github.com/skans-labs/xarxa", rev = "0d16549db675baad53792c2ba724e2a8bfe06b6e", features = ["async"] }
 
 [features]
 defmt = ["dep:defmt", "xarxa-driver/defmt"]
