@@ -360,6 +360,17 @@ impl<'d> Stack<'d> {
         self.with(|i| (i.stack.set_reassembly_timeout(time::duration_to_xarxa(timeout)), NoWake))
     }
 
+    /// Whether a packet to `addr` would leave now, without waiting for its
+    /// next hop to be resolved; when it would not, resolution starts. A reply
+    /// that carries its own send time waits for `true` before choosing it.
+    #[cfg(any(feature = "medium-ethernet", feature = "medium-ieee802154"))]
+    pub fn next_hop_ready(&self, addr: crate::wire::IpAddr) -> bool {
+        self.with(|i| {
+            let ready = i.stack.next_hop_ready(addr);
+            (ready, wake_if(!ready))
+        })
+    }
+
     /// Access the neighbor cache.
     #[cfg(any(feature = "medium-ethernet", feature = "medium-ieee802154"))]
     pub fn neighbor_cache(&self) -> NeighborCache<'d> {
