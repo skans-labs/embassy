@@ -831,6 +831,10 @@ fn set_oversampling(regs: Regs, oversampling: Option<Oversampling>) {
     });
 }
 
+#[cfg(adc_v3_n6)]
+#[path = "n6_calibration.rs"]
+mod n6_calibration;
+
 /// STM32N6 reference manual 32.4.8: software procedure to calibrate the ADC, in the order of
 /// ST's `HAL_ADCEx_Calibration_Start` (stm32n6xx_hal_adc_ex.c).
 ///
@@ -841,51 +845,55 @@ fn set_oversampling(regs: Regs, oversampling: Option<Oversampling>) {
 /// NUCLEO-N657X0-Q, 2026-12-21).
 #[cfg(adc_v3_n6)]
 fn calibrate_n6(regs: Regs) {
-    // Differential conversions read this for a null offset (RM0486 32.4.8 step 14).
-    const ADC_MIDPOINT: i32 = 0x7ff;
-    // Conversions averaged per measurement (RM0486 32.4.8 step 7: "for example eight").
-    const STEPS: i32 = 8;
-    let measure = |differential: bool| -> Option<u16> {
-        regs.cr().modify(|w| w.set_adcaldif(differential));
-        loop {
-            let mut sum = 0i32;
-            for _ in 0..STEPS {
-                regs.cr().modify(|w| w.set_adstart(true));
-                while regs.cr().read().adstart() && !regs.isr().read().eoc() {}
-                sum += regs.dr().read().rdata() as i32;
-            }
-            let factor = sum / STEPS - if differential { ADC_MIDPOINT } else { 0 };
-            if factor > 0 {
-                return Some(factor as u16);
-            }
-            // A null or negative offset needs the added bias; with it already on the
-            // measurement failed and the HAL keeps the stored factor.
-            if regs.calfact().read().caladdos() {
-                return None;
-            }
-            regs.calfact().modify(|w| w.set_caladdos(true));
-        }
-    };
-    regs.cr().modify(|reg| reg.set_deeppwd(false));
-    block_for_us(1);
+    // ADC1 and ADC2 share reset. Reopening one while the other is alive
+    // can leave the previous resolution, trigger, DMA and sequence in place.
+    regs.cfgr().modify(|w| {
+        w.set_res(Res::Bits12);
+        w.set_cont(false);
+        w.set_exten(Exten::Disabled);
+        w.set_dmngt(Dmngt::Dr);
+    });
+    regs.cfgr2().write(|_| {});
+    regs.sqr1().write(|_| {});
+    for i in 0..4 {
+        regs.ofr(i).write(|_| {});
+    }
     regs.enable();
     regs.cr().modify(|w| w.set_adcal(true));
-    regs.calfact().modify(|w| w.set_caladdos(false));
-    if let Some(single) = measure(false) {
-        regs.calfact().modify(|w| w.set_calfact_s(single));
-    }
-    let bias_after_single = regs.calfact().read().caladdos();
-    if let Some(differential) = measure(true) {
-        regs.calfact().modify(|w| w.set_calfact_d(differential));
-    }
-    if regs.calfact().read().caladdos() != bias_after_single {
-        if let Some(single) = measure(false) {
-            regs.calfact().modify(|w| w.set_calfact_s(single));
-        }
+    // Start without any previous compensation, including on reinitialization.
+    regs.calfact().write(|_| {});
+    let result = n6_calibration::calibrate(
+        |differential, bias| {
+            regs.cr().modify(|w| w.set_adcaldif(differential));
+            regs.calfact().modify(|w| w.set_caladdos(bias));
+            let mut sum = 0i32;
+            for _ in 0..8 {
+                regs.cr().modify(|w| w.set_adstart(true));
+                while regs.cr().read().adstart() {}
+                sum += regs.dr().read().rdata() as i32;
+            }
+            sum / 8
+        },
+        |differential, factor| {
+            regs.calfact().modify(|w| {
+                if differential {
+                    w.set_calfact_d(factor);
+                } else {
+                    w.set_calfact_s(factor);
+                }
+            });
+        },
+    );
+    if result.is_none() {
+        // Init is infallible. Avoid applying a shared bias with incomplete compensation.
+        regs.calfact().write(|_| {});
     }
     regs.cr().modify(|w| w.set_adcaldif(false));
     regs.cr().modify(|w| w.set_adcal(false));
     block_for_us(1);
+    if result.is_none() {
+        warn!("ADC calibration failed, using uncompensated conversions");
+    }
 }
 
 impl SampleTimes for Regs {
