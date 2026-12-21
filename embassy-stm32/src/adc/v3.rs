@@ -831,67 +831,59 @@ fn set_oversampling(regs: Regs, oversampling: Option<Oversampling>) {
     });
 }
 
-/// STM32N6 reference manual 32.4.8: software procedure to calibrate the ADC.
+/// STM32N6 reference manual 32.4.8: software procedure to calibrate the ADC, in the order of
+/// ST's `HAL_ADCEx_Calibration_Start` (stm32n6xx_hal_adc_ex.c).
+///
+/// Calibration conversions apply the factors already stored, so the single-ended offset is
+/// measured again only when the differential pass turned on CALADDOS, as the HAL does. An
+/// unconditional repeat reads zero and wipes CALFACT_S while CALADDOS stays on: every later
+/// conversion then carries the added bias (VREFINT read 2081 instead of 1821 on a
+/// NUCLEO-N657X0-Q, 2026-12-21).
 #[cfg(adc_v3_n6)]
 fn calibrate_n6(regs: Regs) {
-    const ADC_MIDPOINT: u32 = 0x7ff;
-    // Steps 4 to 8
-    let sample_and_average = || -> u32 {
-        let mut data = [0u32; 8];
-        for reading in &mut data {
-            // 4. Set the ADSTART bit in the ADC_CR register.
-            regs.cr().modify(|w| w.set_adstart(true));
-            // 5. Wait until the ADSTART bit is cleared or the EOC flag is set.
-            while regs.cr().read().adstart() && !regs.isr().read().eoc() {}
-            // 6. Read the ADC_DR register, then copy the converted data to the memory.
-            *reading = regs.dr().read().rdata() as u32;
-            // 7. Repeat from step 4 several times (for example eight times).
+    // Differential conversions read this for a null offset (RM0486 32.4.8 step 14).
+    const ADC_MIDPOINT: i32 = 0x7ff;
+    // Conversions averaged per measurement (RM0486 32.4.8 step 7: "for example eight").
+    const STEPS: i32 = 8;
+    let measure = |differential: bool| -> Option<u16> {
+        regs.cr().modify(|w| w.set_adcaldif(differential));
+        loop {
+            let mut sum = 0i32;
+            for _ in 0..STEPS {
+                regs.cr().modify(|w| w.set_adstart(true));
+                while regs.cr().read().adstart() && !regs.isr().read().eoc() {}
+                sum += regs.dr().read().rdata() as i32;
+            }
+            let factor = sum / STEPS - if differential { ADC_MIDPOINT } else { 0 };
+            if factor > 0 {
+                return Some(factor as u16);
+            }
+            // A null or negative offset needs the added bias; with it already on the
+            // measurement failed and the HAL keeps the stored factor.
+            if regs.calfact().read().caladdos() {
+                return None;
+            }
+            regs.calfact().modify(|w| w.set_caladdos(true));
         }
-        // 8. Average the data stored in memory by dividing the accumulated data by the
-        // number of the conversions. Eight 16-bit readings always fit in a u32.
-        data.iter().sum::<u32>() / data.len() as u32
     };
-    // 1. Ensure DEEPPWD = 0, ADEN = 1 and wait until the ADRDY bit is set.
     regs.cr().modify(|reg| reg.set_deeppwd(false));
     block_for_us(1);
     regs.enable();
-    // 2. Set ADCAL and ensure CALADDOS = 0.
     regs.cr().modify(|w| w.set_adcal(true));
     regs.calfact().modify(|w| w.set_caladdos(false));
-    // 3. Select the calibration input mode by clearing ADCALDIF (single-ended input).
-    regs.cr().modify(|w| w.set_adcaldif(false));
-    // Steps 4 to 8
-    let mut average = sample_and_average();
-    // 9. If the averaged data is zero, set CALADDOS. Repeat all steps from step 4.
-    if average == 0 {
-        regs.calfact().modify(|w| w.set_caladdos(true));
-        average = sample_and_average();
+    if let Some(single) = measure(false) {
+        regs.calfact().modify(|w| w.set_calfact_s(single));
     }
-    // 10. Store the averaged data to CALFACT_S[8:0].
-    regs.calfact().modify(|w| w.set_calfact_s(average as u16));
-    // 11. Select the calibration input mode by setting ADCALDIF (differential input).
-    regs.cr().modify(|w| w.set_adcaldif(true));
-    // 12. Keep the same CALADDOS setting as the one obtained during the single-end
-    // calibration.
-    // 13. Repeat steps 4 to 8.
-    average = sample_and_average();
-    // 14. Subtract 0x7FF from the averaged data. If the result is positive, store it in the
-    // CALFACT_D[8:0] bitfield. If it is negative, set CALADDOS, then repeat steps from 4 to
-    // 8.
-    if average < ADC_MIDPOINT {
-        regs.calfact().modify(|w| w.set_caladdos(true));
-        average = sample_and_average();
+    let bias_after_single = regs.calfact().read().caladdos();
+    if let Some(differential) = measure(true) {
+        regs.calfact().modify(|w| w.set_calfact_d(differential));
     }
-    // 15. Subtract again 0x7FF from the new averaged data. The resulting value is positive.
-    // Store it in CALFACT_D[8:0].
-    let result = average.saturating_sub(ADC_MIDPOINT) as u16;
-    regs.calfact().modify(|w| w.set_calfact_d(result));
-    // 16. CALADDOS is now set, so clear ADCALDIF, and repeat steps 4 to 8..
+    if regs.calfact().read().caladdos() != bias_after_single {
+        if let Some(single) = measure(false) {
+            regs.calfact().modify(|w| w.set_calfact_s(single));
+        }
+    }
     regs.cr().modify(|w| w.set_adcaldif(false));
-    average = sample_and_average();
-    // 17. Store the averaged data in CALFACT_S[8:0].
-    regs.calfact().modify(|w| w.set_calfact_s(average as u16));
-    // 18. Clear ADCAL bit.
     regs.cr().modify(|w| w.set_adcal(false));
     block_for_us(1);
 }
