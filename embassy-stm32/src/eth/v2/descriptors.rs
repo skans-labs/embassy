@@ -256,4 +256,4 @@ mod tests {
     }
 }
 
-const _: () = assert!(core::mem::size_of::<TDes>() == 16 && core::mem::size_of::<RDes>() == 16);
+const _: () = core::assert!(core::mem::size_of::<TDes>() == 16 && core::mem::size_of::<RDes>() == 16);
