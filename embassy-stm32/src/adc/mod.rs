@@ -841,8 +841,18 @@ impl<'d, T: Instance> Adc<'d, T, Async> {
         })
         .await;
 
-        unsafe { core::ptr::read_volatile(r.data()) }
+        read_data(r.data())
     }
+}
+
+/// Reads the conversion result with a word access. DR is a word-aligned
+/// 32-bit register on every STM32 ADC, and the N6 bus faults a halfword
+/// load of it (precise BusFault at ADC1 DR, board 2026-12-20); the result
+/// sits in the low half.
+fn read_data(data: *mut u16) -> u16 {
+    // SAFETY: `data` is the ADC's DR register, word aligned and readable.
+    let word = unsafe { core::ptr::read_volatile(data.cast::<u32>()) };
+    word as u16
 }
 
 impl<'d, T: Instance, M: Mode> Adc<'d, T, M> {
@@ -906,7 +916,7 @@ impl<'d, T: Instance, M: Mode> Adc<'d, T, M> {
         r.start();
         while !r.done() {}
 
-        unsafe { core::ptr::read_volatile(r.data()) }
+        read_data(r.data())
     }
 
     /// Read one or multiple regular channels using DMA.
