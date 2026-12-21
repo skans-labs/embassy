@@ -48,7 +48,12 @@ use emac_consts::*;
 /// * tdes1:
 /// * tdes2: buffer lengths
 /// * tdes3: control and payload/frame length
-#[repr(C)]
+// The DMA drops the low three bits of a descriptor address (DMACTXDLAR,
+// DMACRXDLAR and the tail pointers on the STM32N6 read back 8-byte
+// aligned), so a 4-byte aligned ring makes it read every descriptor one
+// word early and never see OWN. Size stays 16 bytes, the stride the DMA
+// steps by with DSL = 0.
+#[repr(C, align(8))]
 pub(crate) struct TDes {
     tdes0: VolatileCell<u32>,
     tdes1: VolatileCell<u32>,
@@ -118,7 +123,8 @@ impl TDes {
 /// * rdes1:
 /// * rdes2:
 /// * rdes3: OWN and Status
-#[repr(C)]
+// Aligned for the same reason as `TDes`.
+#[repr(C, align(8))]
 pub(crate) struct RDes {
     rdes0: VolatileCell<u32>,
     rdes1: VolatileCell<u32>,
@@ -249,3 +255,5 @@ mod tests {
         assert!(!info.has_timestamp());
     }
 }
+
+const _: () = assert!(core::mem::size_of::<TDes>() == 16 && core::mem::size_of::<RDes>() == 16);
