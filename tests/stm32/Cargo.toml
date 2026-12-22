@@ -142,7 +142,7 @@ embassy-stm32-wpan = { version = "0.1.0", path = "../../embassy-stm32-wpan", opt
 embassy-net = { version = "0.9.1", path = "../../embassy-net", features = ["defmt",  "tcp", "udp", "dhcpv4", "medium-ethernet"] }
 perf-client = { path = "../perf-client" }
 usb-client = { path = "../usb-client", optional = true }
-xarxa = { git = "https://github.com/skans-labs/xarxa", rev = "33c2abfc16f80a9ba7f02e381200662fa1c8d91c", default-features = false }
+xarxa = { git = "https://github.com/skans-labs/xarxa", rev = "86937d6dddb8756313e182195226f6a58fd28964", default-features = false }
 
 defmt = "1.1.1"
 defmt-rtt = "1.3.0"

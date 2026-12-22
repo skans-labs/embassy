@@ -198,6 +198,18 @@ impl<'d> Stack<'d> {
         r
     }
 
+    /// Polls that took all the frames one poll may take, so that more could be
+    /// waiting. See [`xarxa::Stack::ingress_limited`].
+    pub fn ingress_limited(&self) -> u32 {
+        self.with(|i| (i.stack.ingress_limited(), NoWake))
+    }
+
+    /// Neighbors in the neighbor cache, in any state.
+    #[cfg(feature = "medium-ethernet")]
+    pub fn neighbors_known(&self) -> usize {
+        self.with(|i| (i.stack.neighbor_cache().len(), NoWake))
+    }
+
     /// Take the timestamp of an already-transmitted packet, sent with
     /// [`PacketMeta::request_timestamp`] set.
     ///
